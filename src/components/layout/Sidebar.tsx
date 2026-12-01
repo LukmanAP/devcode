@@ -1,0 +1,112 @@
+import {
+  Binary,
+  Clock,
+  Code2,
+  FileCode2,
+  FileJson,
+  Fingerprint,
+  Hash,
+  KeyRound,
+  Link2,
+  Lock,
+  Shield,
+  Ticket,
+} from 'lucide-react';
+import type { ComponentType } from 'react';
+import type { AlgorithmId } from '../../types/algorithm';
+import {
+  ALGORITHMS,
+  CATEGORY_LABELS,
+  CATEGORY_ORDER,
+} from '../../utils/algorithms';
+
+interface SidebarProps {
+  activeId: AlgorithmId;
+  searchQuery: string;
+  onSelect: (id: AlgorithmId) => void;
+}
+
+const ALGORITHM_ICONS: Record<AlgorithmId, ComponentType<{ className?: string }>> = {
+  base64: FileCode2,
+  url: Link2,
+  hex: Code2,
+  html: Code2,
+  binary: Binary,
+  'aes-gcm': Lock,
+  'hmac-sha256': Shield,
+  sha256: Hash,
+  sha512: Hash,
+  md5: Fingerprint,
+  jwt: Ticket,
+  json: FileJson,
+  timestamp: Clock,
+};
+
+export function Sidebar({ activeId, searchQuery, onSelect }: SidebarProps) {
+  const query = searchQuery.trim().toLowerCase();
+
+  const filteredAlgorithms = query
+    ? ALGORITHMS.filter(
+        (alg) =>
+          alg.name.toLowerCase().includes(query) ||
+          alg.description.toLowerCase().includes(query) ||
+          alg.keywords.some((kw) => kw.toLowerCase().includes(query))
+      )
+    : ALGORITHMS;
+
+  return (
+    <aside className="w-full md:w-64 shrink-0 bg-white border-b md:border-b-0 md:border-r border-slate-200 overflow-y-auto">
+      <nav aria-label="Algorithms" className="p-3 space-y-5">
+        {filteredAlgorithms.length === 0 ? (
+          <div className="px-3 py-8 text-center">
+            <KeyRound className="w-6 h-6 text-slate-300 mx-auto mb-2" />
+            <p className="text-xs font-medium text-slate-500">
+              No algorithms match &ldquo;{searchQuery}&rdquo;
+            </p>
+          </div>
+        ) : (
+          CATEGORY_ORDER.map((category) => {
+            const items = filteredAlgorithms.filter(
+              (alg) => alg.category === category
+            );
+            if (items.length === 0) return null;
+
+            return (
+              <div key={category}>
+                <h2 className="px-3 mb-1.5 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+                  {CATEGORY_LABELS[category]}
+                </h2>
+                <ul className="space-y-0.5">
+                  {items.map((alg) => {
+                    const Icon = ALGORITHM_ICONS[alg.id];
+                    const isActive = alg.id === activeId;
+                    return (
+                      <li key={alg.id}>
+                        <button
+                          type="button"
+                          onClick={() => onSelect(alg.id)}
+                          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors text-left ${
+                            isActive
+                              ? 'bg-blue-50 text-blue-600 font-semibold'
+                              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium'
+                          }`}
+                        >
+                          <Icon
+                            className={`w-4 h-4 shrink-0 ${
+                              isActive ? 'text-blue-600' : 'text-slate-400'
+                            }`}
+                          />
+                          <span className="truncate">{alg.name}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })
+        )}
+      </nav>
+    </aside>
+  );
+}
