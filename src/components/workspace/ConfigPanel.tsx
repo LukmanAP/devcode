@@ -1,6 +1,7 @@
 import { Clock, Eye, EyeOff, Plus, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import type {
+  AesKeySize,
   AlgorithmConfigMap,
   AlgorithmId,
   HashOutputFormat,
@@ -255,6 +256,23 @@ export function ConfigPanel({
               />
             </div>
 
+            <div className="space-y-1.5">
+              <span className="text-xs font-semibold text-slate-600">
+                Key Size
+              </span>
+              <SegmentedToggle
+                value={String(cfg.keySize)}
+                onChange={(val) =>
+                  onUpdateConfig('aes-gcm', { keySize: Number(val) as AesKeySize })
+                }
+                options={[
+                  { value: '128', label: 'AES-128' },
+                  { value: '192', label: 'AES-192' },
+                  { value: '256', label: 'AES-256' },
+                ]}
+              />
+            </div>
+
             <SecretInput
               label="Secret Key (Password)"
               required
@@ -262,7 +280,7 @@ export function ConfigPanel({
               onChange={(secretKey) =>
                 onUpdateConfig('aes-gcm', { secretKey })
               }
-              placeholder="Enter password (SHA-256 derived to 256-bit)"
+              placeholder={`Enter password (SHA-256 derived to ${cfg.keySize}-bit)`}
               onGenerate={() =>
                 onUpdateConfig('aes-gcm', {
                   secretKey: generateRandomSecretKey(),

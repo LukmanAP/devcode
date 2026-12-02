@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { Navbar } from './components/layout/Navbar';
 import { Sidebar } from './components/layout/Sidebar';
+import { AlgorithmInfoModal } from './components/workspace/AlgorithmInfoModal';
 import { ConfigPanel } from './components/workspace/ConfigPanel';
 import { InputPanel } from './components/workspace/InputPanel';
 import { OutputPanel } from './components/workspace/OutputPanel';
@@ -20,7 +21,8 @@ import type {
 import {
   ALGORITHMS,
   DEFAULT_CONFIGS,
-  getSampleInput,
+  getDefaultInput,
+  getInputPlaceholder,
   runAlgorithm,
 } from './utils/algorithms';
 
@@ -30,13 +32,14 @@ const HANDLE_TOTAL_WIDTH_PX = 32; // Two w-4 (16px) resize handles
 
 export function App() {
   const [activeId, setActiveId] = useState<AlgorithmId>('base64');
+  const [infoModalId, setInfoModalId] = useState<AlgorithmId | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [panelWidths, setPanelWidths] =
     useState<[number, number, number]>(DEFAULT_PANEL_WIDTHS);
   const [configs, setConfigs] = useState<AlgorithmConfigMap>(DEFAULT_CONFIGS);
   const [input, setInput] = useState<string>(() =>
-    getSampleInput('base64', DEFAULT_CONFIGS)
+    getDefaultInput('base64', DEFAULT_CONFIGS)
   );
   const [result, setResult] = useState<ProcessResult>({ output: '' });
   const workspaceRef = useRef<HTMLDivElement>(null);
@@ -60,7 +63,7 @@ export function App() {
   const handleSelectAlgorithm = useCallback(
     (id: AlgorithmId) => {
       setActiveId(id);
-      setInput(getSampleInput(id, configs));
+      setInput(getDefaultInput(id, configs));
     },
     [configs]
   );
@@ -77,10 +80,6 @@ export function App() {
     },
     []
   );
-
-  const handleLoadSample = useCallback(() => {
-    setInput(getSampleInput(activeId, configs));
-  }, [activeId, configs]);
 
   const handleSetNowTimestamp = useCallback(() => {
     const mode = configs.timestamp.mode;
@@ -157,6 +156,7 @@ export function App() {
           searchQuery={searchQuery}
           isOpen={sidebarOpen}
           onSelect={handleSelectAlgorithm}
+          onOpenInfo={setInfoModalId}
         />
 
         <main className="flex-1 p-5 lg:p-6 overflow-y-auto min-w-0">
@@ -195,7 +195,7 @@ export function App() {
               <InputPanel
                 value={input}
                 onChange={setInput}
-                onLoadSample={handleLoadSample}
+                placeholder={getInputPlaceholder(activeId, configs)}
               />
             </div>
 
@@ -237,6 +237,11 @@ export function App() {
           </div>
         </main>
       </div>
+
+      <AlgorithmInfoModal
+        algorithmId={infoModalId}
+        onClose={() => setInfoModalId(null)}
+      />
     </div>
   );
 }

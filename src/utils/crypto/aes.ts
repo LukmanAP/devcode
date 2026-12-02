@@ -1,4 +1,5 @@
-import type { AesGcmConfig, ProcessResult } from '../../types/algorithm';
+import type { AesGcmConfig, AesKeySize, ProcessResult } from '../../types/algorithm';
+import { decryptAes192Gcm, encryptAes192Gcm } from './aes192gcm';
 
 function bytesToBase64(bytes: Uint8Array): string {
   let binary = '';
@@ -29,13 +30,23 @@ export function generateRandomSecretKey(): string {
   return bytesToBase64(bytes);
 }
 
-async function deriveAes256Key(password: string): Promise<CryptoKey> {
+async function deriveKeyBytes(
+  password: string,
+  keySize: AesKeySize
+): Promise<Uint8Array> {
   const encoder = new TextEncoder();
-  const keyMaterial = await crypto.subtle.digest('SHA-256', encoder.encode(password));
+  const digest = await crypto.subtle.digest('SHA-256', encoder.encode(password));
+  return new Uint8Array(digest).slice(0, keySize / 8);
+}
+
+async function importWebCryptoAesKey(
+  keyBytes: Uint8Array,
+  keySize: 128 | 256
+): Promise<CryptoKey> {
   return crypto.subtle.importKey(
     'raw',
-    keyMaterial,
-    { name: 'AES-GCM', length: 256 },
+    keyBytes as BufferSource,
+    { name: 'AES-GCM', length: keySize },
     false,
     ['encrypt', 'decrypt']
   );
@@ -52,7 +63,10 @@ export async function processAesGcm(
   if (!config.secretKey) {
     return {
       output: '',
-      status: { type: 'error', message: 'Secret Key is required for AES-256-GCM' },
+      status: {
+        type: 'error',
+        message: `Secret Key is required for AES-${config.keySize}-GCM`,
+      },
     };
   }
 
@@ -84,30 +98,41 @@ export async function processAesGcm(
   }
 
   try {
-    const key = await deriveAes256Key(config.secretKey);
+    const keySize = config.keySize ?? 256;
+    const keyBytes = await deriveKeyBytes(config.secretKey, keySize);
     const encoder = new TextEncoder();
-    const algorithm: AesGcmParams = {
-      name: 'AES-GCM',
-      iv: ivBytes as BufferSource,
-      tagLength: 128,
-    };
-
-    if (config.aad) {
-      algorithm.additionalData = encoder.encode(config.aad) as BufferSource;
-    }
+    const aadBytes = config.aad ? encoder.encode(config.aad) : new Uint8Array(0);
 
     if (config.mode === 'encrypt') {
-      const ciphertextBuffer = await crypto.subtle.encrypt(
-        algorithm,
-        key,
-        encoder.encode(input)
-      );
-      const output = bytesToBase64(new Uint8Array(ciphertextBuffer));
+      const plaintextBytes = encoder.encode(input);
+      let ciphertextBytes: Uint8Array;
+
+      if (keySize === 192) {
+        ciphertextBytes = encryptAes192Gcm(keyBytes, ivBytes, plaintextBytes, aadBytes);
+      } else {
+        const key = await importWebCryptoAesKey(keyBytes, keySize);
+        const algorithm: AesGcmParams = {
+          name: 'AES-GCM',
+          iv: ivBytes as BufferSource,
+          tagLength: 128,
+        };
+        if (config.aad) {
+          algorithm.additionalData = aadBytes as BufferSource;
+        }
+        const ciphertextBuffer = await crypto.subtle.encrypt(
+          algorithm,
+          key,
+          plaintextBytes
+        );
+        ciphertextBytes = new Uint8Array(ciphertextBuffer);
+      }
+
+      const output = bytesToBase64(ciphertextBytes);
       return {
         output,
         status: {
           type: 'success',
-          message: 'Encrypted with AES-256-GCM (128-bit Auth Tag)',
+          message: `Encrypted with AES-${keySize}-GCM (128-bit Auth Tag)`,
         },
       };
     } else {
@@ -124,17 +149,33 @@ export async function processAesGcm(
         };
       }
 
-      const plaintextBuffer = await crypto.subtle.decrypt(
-        algorithm,
-        key,
-        ciphertextBytes as BufferSource
-      );
-      const output = new TextDecoder('utf-8', { fatal: true }).decode(plaintextBuffer);
+      let plaintextBytes: Uint8Array;
+      if (keySize === 192) {
+        plaintextBytes = decryptAes192Gcm(keyBytes, ivBytes, ciphertextBytes, aadBytes);
+      } else {
+        const key = await importWebCryptoAesKey(keyBytes, keySize);
+        const algorithm: AesGcmParams = {
+          name: 'AES-GCM',
+          iv: ivBytes as BufferSource,
+          tagLength: 128,
+        };
+        if (config.aad) {
+          algorithm.additionalData = aadBytes as BufferSource;
+        }
+        const plaintextBuffer = await crypto.subtle.decrypt(
+          algorithm,
+          key,
+          ciphertextBytes as BufferSource
+        );
+        plaintextBytes = new Uint8Array(plaintextBuffer);
+      }
+
+      const output = new TextDecoder('utf-8', { fatal: true }).decode(plaintextBytes);
       return {
         output,
         status: {
           type: 'success',
-          message: 'Auth: Success (Tag Verified)',
+          message: `Auth: Success (AES-${keySize}-GCM Tag Verified)`,
         },
       };
     }

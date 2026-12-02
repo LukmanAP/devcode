@@ -12,6 +12,7 @@ import type {
   AlgorithmId,
   ProcessResult,
 } from '../../types/algorithm';
+import { JsonHighlight } from './JsonHighlight';
 import { SnippetViewer } from './SnippetViewer';
 
 interface OutputPanelProps {
@@ -126,14 +127,20 @@ export function OutputPanel({
 
       {/* Output Area */}
       <div className="flex-1 p-4 flex flex-col">
-        <textarea
-          readOnly
-          value={result.output}
-          placeholder="Processed output will appear here..."
-          spellCheck={false}
-          aria-label="Output result"
-          className="w-full flex-1 min-h-[160px] resize-y font-mono text-sm text-slate-800 placeholder:text-slate-400 bg-slate-50 border border-slate-200 rounded-lg p-3 focus:outline-none"
-        />
+        {activeId === 'json' &&
+        result.fileExtension === 'json' &&
+        result.output ? (
+          <JsonHighlight code={result.output} />
+        ) : (
+          <textarea
+            readOnly
+            value={result.output}
+            placeholder="Processed output will appear here..."
+            spellCheck={false}
+            aria-label="Output result"
+            className="w-full flex-1 min-h-[160px] resize-y font-mono text-sm text-slate-800 placeholder:text-slate-400 bg-slate-50 border border-slate-200 rounded-lg p-3 focus:outline-none"
+          />
+        )}
       </div>
 
       {/* Status Banner */}

@@ -74,10 +74,10 @@ export const ALGORITHMS: AlgorithmDefinition[] = [
   },
   {
     id: 'aes-gcm',
-    name: 'AES-256 GCM',
+    name: 'AES-GCM',
     category: 'cryptography',
-    description: 'Authenticated symmetric encryption using Web Crypto AES-256-GCM.',
-    keywords: ['aes', 'gcm', 'encrypt', 'decrypt', 'symmetric', '256'],
+    description: 'Authenticated symmetric encryption using AES-128/192/256-GCM.',
+    keywords: ['aes', 'aes-128', 'aes-192', 'aes-256', 'gcm', 'encrypt', 'decrypt', 'symmetric'],
     defaultExtension: 'txt',
   },
   {
@@ -151,6 +151,7 @@ export const DEFAULT_CONFIGS: AlgorithmConfigMap = {
   binary: { mode: 'encode' },
   'aes-gcm': {
     mode: 'encrypt',
+    keySize: 256,
     secretKey: 'devcodec-demo-secret-key',
     iv: 'AAAAAAAAAAAAAAAA',
     aad: '',
@@ -172,34 +173,34 @@ export const DEFAULT_CONFIGS: AlgorithmConfigMap = {
 };
 
 // Pre-signed HS256 JWT with secret "your-256-bit-secret"
-const SAMPLE_JWT =
+const DEFAULT_JWT =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSBMb3ZlbGFjZSIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
 
-export function getSampleInput(
+export function getDefaultInput(
   id: AlgorithmId,
-  config: AlgorithmConfigMap
+  configs: AlgorithmConfigMap
 ): string {
   switch (id) {
     case 'base64':
-      return config.base64.mode === 'encode'
+      return configs.base64.mode === 'encode'
         ? 'DevCodec: 100% Client-Side Cryptography & Encoding!'
         : 'RGV2Q29kZWM6IDEwMCUgQ2xpZW50LVNpZGUgQ3J5cHRvZ3JhcGh5ICYgRW5jb2Rpbmch';
     case 'url':
-      return config.url.mode === 'encode'
+      return configs.url.mode === 'encode'
         ? 'https://devcodec.local/search?q=hello world&tag=crypto+utils'
         : 'https%3A%2F%2Fdevcodec.local%2Fsearch%3Fq%3Dhello%20world%26tag%3Dcrypto%2Butils';
     case 'hex':
-      return config.hex.mode === 'encode' ? 'DevCodec 2026' : '446576436f6465632032303236';
+      return configs.hex.mode === 'encode' ? 'DevCodec 2026' : '446576436f6465632032303236';
     case 'html':
-      return config.html.mode === 'encode'
+      return configs.html.mode === 'encode'
         ? '<div class="card">5 > 3 & "safe"</div>'
         : '&lt;div class=&quot;card&quot;&gt;5 &gt; 3 &amp; &quot;safe&quot;&lt;/div&gt;';
     case 'binary':
-      return config.binary.mode === 'encode'
+      return configs.binary.mode === 'encode'
         ? 'Hi!'
         : '01001000 01101001 00100001';
     case 'aes-gcm':
-      return config['aes-gcm'].mode === 'encrypt'
+      return configs['aes-gcm'].mode === 'encrypt'
         ? '{"user":"ada","scope":["read","write"],"zeroTrust":true}'
         : '';
     case 'hmac-sha256':
@@ -209,8 +210,8 @@ export function getSampleInput(
     case 'md5':
       return 'The quick brown fox jumps over the lazy dog';
     case 'jwt':
-      return config.jwt.mode === 'decode'
-        ? SAMPLE_JWT
+      return configs.jwt.mode === 'decode'
+        ? DEFAULT_JWT
         : JSON.stringify(
             {
               sub: 'usr_9821',
@@ -222,15 +223,25 @@ export function getSampleInput(
             2
           );
     case 'json':
-      if (config.json.action === 'unescape') {
+      if (configs.json.action === 'unescape') {
         return '{"hello":"world","nested":{"ok":true}}'.replace(/"/g, '\\"');
       }
-      return '{"service":"DevCodec","clientSide":true,"algorithms":["AES-256-GCM","HMAC-SHA256","JWT"],"meta":{"version":1,"zeroTrust":true}}';
+      return '{"service":"DevCodec","clientSide":true,"algorithms":["AES-GCM","HMAC-SHA256","JWT"],"meta":{"version":1,"zeroTrust":true}}';
     case 'timestamp':
-      return config.timestamp.mode === 'unix-to-date'
+      return configs.timestamp.mode === 'unix-to-date'
         ? String(Math.floor(Date.now() / 1000))
         : new Date().toISOString();
   }
+}
+
+export function getInputPlaceholder(
+  id: AlgorithmId,
+  configs: AlgorithmConfigMap
+): string {
+  if (id === 'aes-gcm' && configs['aes-gcm'].mode === 'decrypt') {
+    return 'Paste Base64 ciphertext to decrypt...';
+  }
+  return getDefaultInput(id, configs);
 }
 
 export async function runAlgorithm(

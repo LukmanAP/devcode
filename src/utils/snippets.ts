@@ -246,6 +246,11 @@ console.log(Buffer.from(bytes).toString('utf8'));`;
       const keyStr = cfg.secretKey || 'my-secret-password';
       const ivStr = cfg.iv || 'AAAAAAAAAAAAAAAA';
       const aadStr = cfg.aad;
+      const keyBytes = cfg.keySize / 8;
+      const goKeySlice = cfg.keySize === 256 ? 'key[:]' : `key[:${keyBytes}]`;
+      const nodeKeySlice = cfg.keySize === 256 ? '' : `.subarray(0, ${keyBytes})`;
+      const pyKeySlice = cfg.keySize === 256 ? '' : `[:${keyBytes}]`;
+
       if (lang === 'go') {
         return cfg.mode === 'encrypt'
           ? `package main
@@ -261,7 +266,7 @@ import (
 func main() {
 \tkey := sha256.Sum256([]byte("${esc(keyStr)}"))
 \tiv, _ := base64.StdEncoding.DecodeString("${esc(ivStr)}")
-\tblock, _ := aes.NewCipher(key[:])
+\tblock, _ := aes.NewCipher(${goKeySlice})
 \taead, _ := cipher.NewGCM(block)
 \tvar aad []byte${aadStr ? ` = []byte("${esc(aadStr)}")` : ''}
 \tciphertext := aead.Seal(nil, iv, []byte("${esc(sample)}"), aad)
@@ -281,7 +286,7 @@ func main() {
 \tkey := sha256.Sum256([]byte("${esc(keyStr)}"))
 \tiv, _ := base64.StdEncoding.DecodeString("${esc(ivStr)}")
 \tct, _ := base64.StdEncoding.DecodeString("${esc(sample)}")
-\tblock, _ := aes.NewCipher(key[:])
+\tblock, _ := aes.NewCipher(${goKeySlice})
 \taead, _ := cipher.NewGCM(block)
 \tvar aad []byte${aadStr ? ` = []byte("${esc(aadStr)}")` : ''}
 \tplaintext, err := aead.Open(nil, iv, ct, aad)
@@ -290,23 +295,24 @@ func main() {
 }`;
       }
       if (lang === 'nodejs') {
+        const nodeAlg = `aes-${cfg.keySize}-gcm`;
         return cfg.mode === 'encrypt'
           ? `import crypto from 'node:crypto';
 
-const key = crypto.createHash('sha256').update('${esc(keyStr, "'")}').digest();
+const key = crypto.createHash('sha256').update('${esc(keyStr, "'")}').digest()${nodeKeySlice};
 const iv = Buffer.from('${esc(ivStr, "'")}', 'base64');
-const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);${aadStr ? `\ncipher.setAAD(Buffer.from('${esc(aadStr, "'")}'));` : ''}
+const cipher = crypto.createCipheriv('${nodeAlg}', key, iv);${aadStr ? `\ncipher.setAAD(Buffer.from('${esc(aadStr, "'")}'));` : ''}
 const enc = Buffer.concat([cipher.update('${esc(sample, "'")}', 'utf8'), cipher.final()]);
 const tag = cipher.getAuthTag();
 console.log(Buffer.concat([enc, tag]).toString('base64'));`
           : `import crypto from 'node:crypto';
 
-const key = crypto.createHash('sha256').update('${esc(keyStr, "'")}').digest();
+const key = crypto.createHash('sha256').update('${esc(keyStr, "'")}').digest()${nodeKeySlice};
 const iv = Buffer.from('${esc(ivStr, "'")}', 'base64');
 const data = Buffer.from('${esc(sample, "'")}', 'base64');
 const tag = data.subarray(data.length - 16);
 const ciphertext = data.subarray(0, data.length - 16);
-const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+const decipher = crypto.createDecipheriv('${nodeAlg}', key, iv);
 decipher.setAuthTag(tag);${aadStr ? `\ndecipher.setAAD(Buffer.from('${esc(aadStr, "'")}'));` : ''}
 const dec = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
 console.log(dec.toString('utf8'));`;
@@ -315,7 +321,7 @@ console.log(dec.toString('utf8'));`;
         ? `import base64, hashlib
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-key = hashlib.sha256(b"${esc(keyStr)}").digest()
+key = hashlib.sha256(b"${esc(keyStr)}").digest()${pyKeySlice}
 iv = base64.b64decode("${esc(ivStr)}")
 aad = ${aadStr ? `b"${esc(aadStr)}"` : 'None'}
 ct = AESGCM(key).encrypt(iv, b"${esc(sample)}", aad)
@@ -323,7 +329,7 @@ print(base64.b64encode(ct).decode("ascii"))`
         : `import base64, hashlib
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-key = hashlib.sha256(b"${esc(keyStr)}").digest()
+key = hashlib.sha256(b"${esc(keyStr)}").digest()${pyKeySlice}
 iv = base64.b64decode("${esc(ivStr)}")
 ct = base64.b64decode("${esc(sample)}")
 aad = ${aadStr ? `b"${esc(aadStr)}"` : 'None'}

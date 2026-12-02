@@ -20,6 +20,7 @@ export type AlgorithmId =
   | 'timestamp';
 
 export type EncodeDecodeMode = 'encode' | 'decode';
+export type AesKeySize = 128 | 192 | 256;
 export type HashOutputFormat = 'hex-lower' | 'hex-upper' | 'base64';
 export type JwtAlgorithm = 'HS256' | 'HS384' | 'HS512';
 export type JsonAction = 'prettify' | 'minify' | 'escape' | 'unescape';
@@ -38,6 +39,7 @@ export interface SimpleEncodeDecodeConfig {
 
 export interface AesGcmConfig {
   mode: 'encrypt' | 'decrypt';
+  keySize: AesKeySize;
   secretKey: string;
   iv: string;
   aad: string;

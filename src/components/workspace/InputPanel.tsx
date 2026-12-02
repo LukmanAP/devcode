@@ -1,17 +1,15 @@
-import { ClipboardPaste, Sparkles, Trash2 } from 'lucide-react';
+import { ClipboardPaste, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 interface InputPanelProps {
   value: string;
   onChange: (value: string) => void;
-  onLoadSample: () => void;
   placeholder?: string;
 }
 
 export function InputPanel({
   value,
   onChange,
-  onLoadSample,
   placeholder = 'Enter or paste text to process...',
 }: InputPanelProps) {
   const [pasteError, setPasteError] = useState(false);
@@ -53,14 +51,6 @@ export function InputPanel({
           >
             <ClipboardPaste className="w-3.5 h-3.5" />
             {pasteError ? 'Blocked' : 'Paste'}
-          </button>
-          <button
-            type="button"
-            onClick={onLoadSample}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 transition-colors"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            Sample
           </button>
         </div>
       </div>

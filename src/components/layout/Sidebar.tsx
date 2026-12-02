@@ -6,6 +6,7 @@ import {
   FileJson,
   Fingerprint,
   Hash,
+  Info,
   KeyRound,
   Link2,
   Lock,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 import type { AlgorithmId } from '../../types/algorithm';
+import { ALGORITHM_INFO } from '../../utils/algorithmInfo';
 import {
   ALGORITHMS,
   CATEGORY_LABELS,
@@ -25,6 +27,7 @@ interface SidebarProps {
   searchQuery: string;
   isOpen: boolean;
   onSelect: (id: AlgorithmId) => void;
+  onOpenInfo: (id: AlgorithmId) => void;
 }
 
 const ALGORITHM_ICONS: Record<AlgorithmId, ComponentType<{ className?: string }>> = {
@@ -48,6 +51,7 @@ export function Sidebar({
   searchQuery,
   isOpen,
   onSelect,
+  onOpenInfo,
 }: SidebarProps) {
   const query = searchQuery.trim().toLowerCase();
 
@@ -93,12 +97,13 @@ export function Sidebar({
                   {items.map((alg) => {
                     const Icon = ALGORITHM_ICONS[alg.id];
                     const isActive = alg.id === activeId;
+                    const hasInfo = Boolean(ALGORITHM_INFO[alg.id]);
                     return (
-                      <li key={alg.id}>
+                      <li key={alg.id} className="flex items-center gap-1">
                         <button
                           type="button"
                           onClick={() => onSelect(alg.id)}
-                          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors text-left ${
+                          className={`flex-1 min-w-0 flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors text-left ${
                             isActive
                               ? 'bg-blue-50 text-blue-600 font-semibold'
                               : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium'
@@ -111,6 +116,17 @@ export function Sidebar({
                           />
                           <span className="truncate">{alg.name}</span>
                         </button>
+                        {hasInfo && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenInfo(alg.id)}
+                            aria-label={`${alg.name} info`}
+                            title={`Info: ${alg.name}`}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors shrink-0"
+                          >
+                            <Info className="w-4 h-4" />
+                          </button>
+                        )}
                       </li>
                     );
                   })}
