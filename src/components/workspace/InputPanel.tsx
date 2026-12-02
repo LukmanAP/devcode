@@ -30,7 +30,7 @@ export function InputPanel({
   const byteCount = new TextEncoder().encode(value).length;
 
   return (
-    <section className="bg-white rounded-xl border border-slate-200 shadow-xs flex flex-col min-h-[420px]">
+    <section className="w-full bg-white rounded-xl border border-slate-200 shadow-xs flex flex-col min-h-[420px]">
       {/* Header */}
       <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
         <span className="text-xs font-bold tracking-wider text-slate-500 uppercase">
@@ -73,7 +73,7 @@ export function InputPanel({
           placeholder={placeholder}
           spellCheck={false}
           aria-label="Input payload"
-          className="w-full flex-1 min-h-[280px] resize-none font-mono text-sm text-slate-800 placeholder:text-slate-400 bg-slate-50/60 border border-slate-200 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
+          className="w-full flex-1 min-h-[280px] resize-y font-mono text-sm text-slate-800 placeholder:text-slate-400 bg-slate-50/60 border border-slate-200 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
         />
       </div>
 

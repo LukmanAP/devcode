@@ -534,7 +534,7 @@ export function ConfigPanel({
   };
 
   return (
-    <section className="bg-white rounded-xl border border-slate-200 shadow-xs flex flex-col min-h-[420px]">
+    <section className="w-full bg-white rounded-xl border border-slate-200 shadow-xs flex flex-col min-h-[420px]">
       <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
         <span className="text-xs font-bold tracking-wider text-slate-500 uppercase">
           CONFIGURATION

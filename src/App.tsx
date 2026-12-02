@@ -1,9 +1,17 @@
-import { useCallback, useEffect, useState } from 'react';
+import { RotateCcw } from 'lucide-react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+} from 'react';
 import { Navbar } from './components/layout/Navbar';
 import { Sidebar } from './components/layout/Sidebar';
 import { ConfigPanel } from './components/workspace/ConfigPanel';
 import { InputPanel } from './components/workspace/InputPanel';
 import { OutputPanel } from './components/workspace/OutputPanel';
+import { ResizeHandle } from './components/workspace/ResizeHandle';
 import type {
   AlgorithmConfigMap,
   AlgorithmId,
@@ -16,14 +24,22 @@ import {
   runAlgorithm,
 } from './utils/algorithms';
 
+const DEFAULT_PANEL_WIDTHS: [number, number, number] = [33.33, 33.34, 33.33];
+const MIN_PANEL_PCT = 18;
+const HANDLE_TOTAL_WIDTH_PX = 32; // Two w-4 (16px) resize handles
+
 export function App() {
   const [activeId, setActiveId] = useState<AlgorithmId>('base64');
   const [searchQuery, setSearchQuery] = useState('');
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [panelWidths, setPanelWidths] =
+    useState<[number, number, number]>(DEFAULT_PANEL_WIDTHS);
   const [configs, setConfigs] = useState<AlgorithmConfigMap>(DEFAULT_CONFIGS);
   const [input, setInput] = useState<string>(() =>
     getSampleInput('base64', DEFAULT_CONFIGS)
   );
   const [result, setResult] = useState<ProcessResult>({ output: '' });
+  const workspaceRef = useRef<HTMLDivElement>(null);
 
   const activeAlgorithm = ALGORITHMS.find((a) => a.id === activeId);
 
@@ -75,20 +91,77 @@ export function App() {
     );
   }, [configs.timestamp.mode]);
 
+  const handleResetPanelWidths = useCallback(() => {
+    setPanelWidths(DEFAULT_PANEL_WIDTHS);
+  }, []);
+
+  const startResize = useCallback(
+    (handleIndex: 0 | 1) => (e: ReactMouseEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      const container = workspaceRef.current;
+      if (!container) return;
+
+      const availableWidth =
+        container.getBoundingClientRect().width - HANDLE_TOTAL_WIDTH_PX;
+      if (availableWidth <= 0) return;
+
+      const startX = e.clientX;
+      const startWidths: [number, number, number] = [...panelWidths];
+
+      const handleMouseMove = (moveEvent: MouseEvent) => {
+        const deltaPct = ((moveEvent.clientX - startX) / availableWidth) * 100;
+        const pairSum = startWidths[handleIndex] + startWidths[handleIndex + 1];
+        const nextLeft = Math.max(
+          MIN_PANEL_PCT,
+          Math.min(pairSum - MIN_PANEL_PCT, startWidths[handleIndex] + deltaPct)
+        );
+        const nextRight = pairSum - nextLeft;
+
+        const updated: [number, number, number] = [...startWidths];
+        updated[handleIndex] = nextLeft;
+        updated[handleIndex + 1] = nextRight;
+        setPanelWidths(updated);
+      };
+
+      const handleMouseUp = () => {
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+        window.removeEventListener('mousemove', handleMouseMove);
+        window.removeEventListener('mouseup', handleMouseUp);
+      };
+
+      document.body.style.cursor = 'col-resize';
+      document.body.style.userSelect = 'none';
+      window.addEventListener('mousemove', handleMouseMove);
+      window.addEventListener('mouseup', handleMouseUp);
+    },
+    [panelWidths]
+  );
+
+  const isCustomLayout =
+    Math.abs(panelWidths[0] - DEFAULT_PANEL_WIDTHS[0]) > 0.5 ||
+    Math.abs(panelWidths[1] - DEFAULT_PANEL_WIDTHS[1]) > 0.5;
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-      <Navbar searchQuery={searchQuery} onSearchChange={setSearchQuery} />
+      <Navbar
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        sidebarOpen={sidebarOpen}
+        onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
+      />
 
       <div className="flex-1 flex flex-col md:flex-row min-h-0">
         <Sidebar
           activeId={activeId}
           searchQuery={searchQuery}
+          isOpen={sidebarOpen}
           onSelect={handleSelectAlgorithm}
         />
 
-        <main className="flex-1 p-5 lg:p-6 overflow-y-auto">
+        <main className="flex-1 p-5 lg:p-6 overflow-y-auto min-w-0">
           {/* Active Tool Header */}
-          <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h1 className="text-xl font-bold text-slate-900 tracking-tight">
                 {activeAlgorithm?.name}
@@ -97,29 +170,70 @@ export function App() {
                 {activeAlgorithm?.description}
               </p>
             </div>
+
+            {isCustomLayout && (
+              <button
+                type="button"
+                onClick={handleResetPanelWidths}
+                className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 hover:text-slate-900 transition-colors shadow-2xs"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Reset panel sizes
+              </button>
+            )}
           </div>
 
-          {/* Balanced 3-Column Workspace */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">
-            <InputPanel
-              value={input}
-              onChange={setInput}
-              onLoadSample={handleLoadSample}
+          {/* Resizable 3-Column Workspace */}
+          <div
+            ref={workspaceRef}
+            className="flex flex-col lg:flex-row gap-5 lg:gap-0 items-stretch"
+          >
+            <div
+              className="w-full lg:basis-0 lg:min-w-0 flex"
+              style={{ flexGrow: panelWidths[0] }}
+            >
+              <InputPanel
+                value={input}
+                onChange={setInput}
+                onLoadSample={handleLoadSample}
+              />
+            </div>
+
+            <ResizeHandle
+              ariaLabel="Resize Input and Configuration panels"
+              onMouseDown={startResize(0)}
+              onDoubleClick={handleResetPanelWidths}
             />
 
-            <ConfigPanel
-              activeId={activeId}
-              configs={configs}
-              onUpdateConfig={handleUpdateConfig}
-              onSetNowTimestamp={handleSetNowTimestamp}
+            <div
+              className="w-full lg:basis-0 lg:min-w-0 flex"
+              style={{ flexGrow: panelWidths[1] }}
+            >
+              <ConfigPanel
+                activeId={activeId}
+                configs={configs}
+                onUpdateConfig={handleUpdateConfig}
+                onSetNowTimestamp={handleSetNowTimestamp}
+              />
+            </div>
+
+            <ResizeHandle
+              ariaLabel="Resize Configuration and Output panels"
+              onMouseDown={startResize(1)}
+              onDoubleClick={handleResetPanelWidths}
             />
 
-            <OutputPanel
-              activeId={activeId}
-              input={input}
-              configs={configs}
-              result={result}
-            />
+            <div
+              className="w-full lg:basis-0 lg:min-w-0 flex"
+              style={{ flexGrow: panelWidths[2] }}
+            >
+              <OutputPanel
+                activeId={activeId}
+                input={input}
+                configs={configs}
+                result={result}
+              />
+            </div>
           </div>
         </main>
       </div>

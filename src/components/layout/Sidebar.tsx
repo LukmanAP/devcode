@@ -23,6 +23,7 @@ import {
 interface SidebarProps {
   activeId: AlgorithmId;
   searchQuery: string;
+  isOpen: boolean;
   onSelect: (id: AlgorithmId) => void;
 }
 
@@ -42,7 +43,12 @@ const ALGORITHM_ICONS: Record<AlgorithmId, ComponentType<{ className?: string }>
   timestamp: Clock,
 };
 
-export function Sidebar({ activeId, searchQuery, onSelect }: SidebarProps) {
+export function Sidebar({
+  activeId,
+  searchQuery,
+  isOpen,
+  onSelect,
+}: SidebarProps) {
   const query = searchQuery.trim().toLowerCase();
 
   const filteredAlgorithms = query
@@ -55,8 +61,15 @@ export function Sidebar({ activeId, searchQuery, onSelect }: SidebarProps) {
     : ALGORITHMS;
 
   return (
-    <aside className="w-full md:w-64 shrink-0 bg-white border-b md:border-b-0 md:border-r border-slate-200 overflow-y-auto">
-      <nav aria-label="Algorithms" className="p-3 space-y-5">
+    <aside
+      aria-hidden={!isOpen}
+      className={`shrink-0 bg-white overflow-y-auto transition-all duration-200 ${
+        isOpen
+          ? 'w-full md:w-64 border-b md:border-b-0 md:border-r border-slate-200'
+          : 'hidden md:block md:w-0 md:border-r-0 md:overflow-hidden'
+      }`}
+    >
+      <nav aria-label="Algorithms" className="p-3 space-y-5 md:w-64">
         {filteredAlgorithms.length === 0 ? (
           <div className="px-3 py-8 text-center">
             <KeyRound className="w-6 h-6 text-slate-300 mx-auto mb-2" />

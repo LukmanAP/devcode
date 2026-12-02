@@ -1,12 +1,26 @@
-import { CheckCircle2, Search, ShieldCheck, X } from 'lucide-react';
+import {
+  CheckCircle2,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
 import { useEffect, useRef } from 'react';
 
 interface NavbarProps {
   searchQuery: string;
   onSearchChange: (value: string) => void;
+  sidebarOpen: boolean;
+  onToggleSidebar: () => void;
 }
 
-export function Navbar({ searchQuery, onSearchChange }: NavbarProps) {
+export function Navbar({
+  searchQuery,
+  onSearchChange,
+  sidebarOpen,
+  onToggleSidebar,
+}: NavbarProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -26,8 +40,22 @@ export function Navbar({ searchQuery, onSearchChange }: NavbarProps) {
 
   return (
     <header className="h-14 bg-blue-600 text-white px-4 lg:px-6 flex items-center justify-between gap-4 shrink-0 shadow-sm">
-      {/* Left: Brand */}
+      {/* Left: Sidebar Toggle + Brand */}
       <div className="flex items-center gap-2.5 shrink-0">
+        <button
+          type="button"
+          onClick={onToggleSidebar}
+          aria-label={sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
+          aria-expanded={sidebarOpen}
+          title={sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
+          className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-white transition-colors"
+        >
+          {sidebarOpen ? (
+            <PanelLeftClose className="w-4 h-4" />
+          ) : (
+            <PanelLeftOpen className="w-4 h-4" />
+          )}
+        </button>
         <div className="w-8 h-8 rounded-lg bg-white/15 border border-white/20 flex items-center justify-center">
           <ShieldCheck className="w-5 h-5 text-white" />
         </div>

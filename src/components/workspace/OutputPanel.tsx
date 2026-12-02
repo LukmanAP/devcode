@@ -87,7 +87,7 @@ export function OutputPanel({
   };
 
   return (
-    <section className="bg-white rounded-xl border border-slate-200 shadow-xs flex flex-col min-h-[420px]">
+    <section className="w-full bg-white rounded-xl border border-slate-200 shadow-xs flex flex-col min-h-[420px]">
       {/* Header */}
       <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
         <span className="text-xs font-bold tracking-wider text-slate-500 uppercase">
@@ -132,7 +132,7 @@ export function OutputPanel({
           placeholder="Processed output will appear here..."
           spellCheck={false}
           aria-label="Output result"
-          className="w-full flex-1 min-h-[160px] resize-none font-mono text-sm text-slate-800 placeholder:text-slate-400 bg-slate-50 border border-slate-200 rounded-lg p-3 focus:outline-none"
+          className="w-full flex-1 min-h-[160px] resize-y font-mono text-sm text-slate-800 placeholder:text-slate-400 bg-slate-50 border border-slate-200 rounded-lg p-3 focus:outline-none"
         />
       </div>
 
