@@ -40,8 +40,8 @@ export function SnippetViewer({
   };
 
   return (
-    <div className="border-t border-slate-200 bg-slate-50/70 rounded-b-xl">
-      <div className="px-4 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2">
+    <div className="border-t border-slate-200 bg-slate-50/70 rounded-b-xl min-w-0">
+      <div className="px-3 sm:px-4 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
           <Code2 className="w-3.5 h-3.5 text-blue-600" />
           <span>Code Snippet</span>

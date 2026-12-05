@@ -88,9 +88,9 @@ export function OutputPanel({
   };
 
   return (
-    <section className="w-full bg-white rounded-xl border border-slate-200 shadow-xs flex flex-col min-h-[420px]">
+    <section className="w-full min-w-0 bg-white rounded-xl border border-slate-200 shadow-xs flex flex-col min-h-[280px] lg:min-h-[420px]">
       {/* Header */}
-      <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+      <div className="px-3 sm:px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-bold tracking-wider text-slate-500 uppercase">
           OUTPUT
         </span>
@@ -126,7 +126,7 @@ export function OutputPanel({
       </div>
 
       {/* Output Area */}
-      <div className="flex-1 p-4 flex flex-col">
+      <div className="flex-1 p-3 sm:p-4 flex flex-col min-w-0">
         {activeId === 'json' &&
         result.fileExtension === 'json' &&
         result.output ? (

@@ -34,18 +34,18 @@ export function AlgorithmInfoModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-slate-900/50 backdrop-blur-[1px]"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="algorithm-info-title"
     >
       <div
-        className="w-full max-w-2xl max-h-[85vh] bg-white rounded-2xl border border-slate-200 shadow-xl flex flex-col overflow-hidden"
+        className="w-full max-w-2xl max-h-[90vh] sm:max-h-[85vh] bg-white rounded-2xl border border-slate-200 shadow-xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center shrink-0">
               <Info className="w-4 h-4 text-blue-600" />
@@ -108,7 +108,7 @@ export function AlgorithmInfoModal({
         </div>
 
         {/* Body */}
-        <div className="p-5 overflow-y-auto space-y-5 text-sm text-slate-700 leading-relaxed">
+        <div className="p-4 sm:p-5 overflow-y-auto space-y-5 text-sm text-slate-700 leading-relaxed">
           {/* How It Works */}
           <section className="space-y-2.5">
             <h3 className="text-xs font-bold tracking-wider text-slate-500 uppercase flex items-center gap-1.5">

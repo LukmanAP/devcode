@@ -34,7 +34,9 @@ export function App() {
   const [activeId, setActiveId] = useState<AlgorithmId>('base64');
   const [infoModalId, setInfoModalId] = useState<AlgorithmId | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  );
   const [panelWidths, setPanelWidths] =
     useState<[number, number, number]>(DEFAULT_PANEL_WIDTHS);
   const [configs, setConfigs] = useState<AlgorithmConfigMap>(DEFAULT_CONFIGS);
@@ -64,9 +66,19 @@ export function App() {
     (id: AlgorithmId) => {
       setActiveId(id);
       setInput(getDefaultInput(id, configs));
+      if (typeof window !== 'undefined' && window.innerWidth < 768) {
+        setSidebarOpen(false);
+      }
     },
     [configs]
   );
+
+  const handleOpenInfo = useCallback((id: AlgorithmId) => {
+    setInfoModalId(id);
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setSidebarOpen(false);
+    }
+  }, []);
 
   const handleUpdateConfig = useCallback(
     <K extends AlgorithmId>(id: K, patch: Partial<AlgorithmConfigMap[K]>) => {
@@ -141,6 +153,16 @@ export function App() {
     Math.abs(panelWidths[0] - DEFAULT_PANEL_WIDTHS[0]) > 0.5 ||
     Math.abs(panelWidths[1] - DEFAULT_PANEL_WIDTHS[1]) > 0.5;
 
+  const trimmedSearch = searchQuery.trim().toLowerCase();
+  const mobileSearchMatches = trimmedSearch
+    ? ALGORITHMS.filter(
+        (alg) =>
+          alg.name.toLowerCase().includes(trimmedSearch) ||
+          alg.description.toLowerCase().includes(trimmedSearch) ||
+          alg.keywords.some((kw) => kw.toLowerCase().includes(trimmedSearch))
+      )
+    : [];
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       <Navbar
@@ -156,17 +178,52 @@ export function App() {
           searchQuery={searchQuery}
           isOpen={sidebarOpen}
           onSelect={handleSelectAlgorithm}
-          onOpenInfo={setInfoModalId}
+          onOpenInfo={handleOpenInfo}
+          onClose={() => setSidebarOpen(false)}
         />
 
-        <main className="flex-1 p-5 lg:p-6 overflow-y-auto min-w-0">
+        <main className="flex-1 p-3 sm:p-5 lg:p-6 overflow-y-auto min-w-0">
+          {/* Mobile quick search matches when sidebar is closed */}
+          {trimmedSearch && !sidebarOpen && (
+            <div className="md:hidden mb-4 p-3 rounded-xl bg-white border border-slate-200 shadow-xs">
+              <div className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase mb-2">
+                Search Results
+              </div>
+              {mobileSearchMatches.length === 0 ? (
+                <p className="text-xs text-slate-500">
+                  No algorithms match &ldquo;{searchQuery}&rdquo;
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {mobileSearchMatches.map((alg) => (
+                    <button
+                      key={alg.id}
+                      type="button"
+                      onClick={() => {
+                        handleSelectAlgorithm(alg.id);
+                        setSearchQuery('');
+                      }}
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                        alg.id === activeId
+                          ? 'bg-blue-600 text-white border-blue-600'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      {alg.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Active Tool Header */}
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+          <div className="mb-4 sm:mb-5 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+              <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
                 {activeAlgorithm?.name}
               </h1>
-              <p className="text-sm text-slate-500 mt-0.5">
+              <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
                 {activeAlgorithm?.description}
               </p>
             </div>
@@ -186,7 +243,7 @@ export function App() {
           {/* Resizable 3-Column Workspace */}
           <div
             ref={workspaceRef}
-            className="flex flex-col lg:flex-row gap-5 lg:gap-0 items-stretch"
+            className="flex flex-col lg:flex-row gap-4 lg:gap-0 items-stretch"
           >
             <div
               className="w-full lg:basis-0 lg:min-w-0 flex"

@@ -552,8 +552,8 @@ export function ConfigPanel({
   };
 
   return (
-    <section className="w-full bg-white rounded-xl border border-slate-200 shadow-xs flex flex-col min-h-[420px]">
-      <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+    <section className="w-full bg-white rounded-xl border border-slate-200 shadow-xs flex flex-col min-h-0 lg:min-h-[420px]">
+      <div className="px-3 sm:px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-bold tracking-wider text-slate-500 uppercase">
           CONFIGURATION
         </span>
@@ -562,9 +562,9 @@ export function ConfigPanel({
         </span>
       </div>
 
-      <div className="p-4 flex-1 overflow-y-auto">{renderControls()}</div>
+      <div className="p-3 sm:p-4 flex-1 overflow-y-auto">{renderControls()}</div>
 
-      <div className="px-4 py-2.5 border-t border-slate-100 text-[11px] text-slate-400">
+      <div className="px-3 sm:px-4 py-2.5 border-t border-slate-100 text-[11px] text-slate-400">
         All operations execute locally in your browser
       </div>
     </section>

@@ -12,8 +12,9 @@ import {
   Lock,
   Shield,
   Ticket,
+  X,
 } from 'lucide-react';
-import type { ComponentType } from 'react';
+import { useEffect, type ComponentType } from 'react';
 import type { AlgorithmId } from '../../types/algorithm';
 import { ALGORITHM_INFO } from '../../utils/algorithmInfo';
 import {
@@ -28,6 +29,7 @@ interface SidebarProps {
   isOpen: boolean;
   onSelect: (id: AlgorithmId) => void;
   onOpenInfo: (id: AlgorithmId) => void;
+  onClose: () => void;
 }
 
 const ALGORITHM_ICONS: Record<AlgorithmId, ComponentType<{ className?: string }>> = {
@@ -52,7 +54,19 @@ export function Sidebar({
   isOpen,
   onSelect,
   onOpenInfo,
+  onClose,
 }: SidebarProps) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && window.innerWidth < 768) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   const query = searchQuery.trim().toLowerCase();
 
   const filteredAlgorithms = query
@@ -65,15 +79,41 @@ export function Sidebar({
     : ALGORITHMS;
 
   return (
-    <aside
-      aria-hidden={!isOpen}
-      className={`shrink-0 bg-white overflow-y-auto transition-all duration-200 ${
-        isOpen
-          ? 'w-full md:w-64 border-b md:border-b-0 md:border-r border-slate-200'
-          : 'hidden md:block md:w-0 md:border-r-0 md:overflow-hidden'
-      }`}
-    >
-      <nav aria-label="Algorithms" className="p-3 space-y-5 md:w-64">
+    <>
+      {isOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-[1px] md:hidden"
+          onClick={onClose}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside
+        aria-hidden={!isOpen}
+        className={`shrink-0 bg-white transition-all duration-200 ${
+          isOpen
+            ? 'fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] shadow-xl flex flex-col border-r border-slate-200 md:static md:inset-auto md:z-auto md:w-64 md:max-w-none md:shadow-none'
+            : 'hidden md:block md:w-0 md:border-r-0 md:overflow-hidden'
+        }`}
+      >
+        <div className="flex md:hidden items-center justify-between px-4 py-3 border-b border-slate-200 shrink-0">
+          <span className="text-xs font-bold tracking-wider text-slate-500 uppercase">
+            Algorithms
+          </span>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close menu"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <nav
+          aria-label="Algorithms"
+          className="p-3 space-y-5 flex-1 overflow-y-auto md:w-64"
+        >
         {filteredAlgorithms.length === 0 ? (
           <div className="px-3 py-8 text-center">
             <KeyRound className="w-6 h-6 text-slate-300 mx-auto mb-2" />
@@ -135,7 +175,8 @@ export function Sidebar({
             );
           })
         )}
-      </nav>
-    </aside>
+        </nav>
+      </aside>
+    </>
   );
 }
